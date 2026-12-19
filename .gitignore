@@ -25,6 +25,10 @@ pnpm-debug.log*
 .expo-shared/
 dist/
 web-build/
+
+# Next.js build output
+.next/
+out/
 .metro-health-check*
 *.tsbuildinfo
 

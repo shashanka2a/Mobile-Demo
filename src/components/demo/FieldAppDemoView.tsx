@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 const __spreadValues = (a: any, b: any) => ({ ...a, ...b });
 const __spreadProps = (a: any, b: any) => ({ ...a, ...b });
 
@@ -249,6 +250,7 @@ export const SCREEN_EXPLANATIONS: Record<string, {
 };
 
 export function FieldAppDemoView({ navigateTo }: { navigateTo?: (page: string) => void }) {
+  const router = useRouter();
   const [mobileScreen, setMobileScreen] = useState("home");
   const phoneScreenRef = React.useRef<HTMLDivElement>(null);
         
@@ -716,7 +718,7 @@ export function FieldAppDemoView({ navigateTo }: { navigateTo?: (page: string) =
           { label: "Incidents", target: "sign-report", icon: TriangleAlert },
           { label: "Job Safety", target: "jsa", icon: Shield },
           { label: "Observations", target: "notes", icon: Eye },
-          { label: "Map", target: "daily-report-pdf", icon: Map },
+          { label: "Map", target: "/map", icon: Map },
           { label: "Reports", target: "daily-report-pdf", icon: ChartColumn },
           { label: "Project Info", target: "sign-report", icon: Info }
         ].map((tile) => {
@@ -725,7 +727,14 @@ export function FieldAppDemoView({ navigateTo }: { navigateTo?: (page: string) =
             "button",
             {
               key: tile.label,
-              onClick: () => navigateWithTransition(tile.target, "Opening " + tile.label + "..."),
+              onClick: () => {
+                if (tile.target.startsWith("/")) {
+                  setIsAutoTour(false);
+                  router.push(tile.target);
+                  return;
+                }
+                navigateWithTransition(tile.target, "Opening " + tile.label + "...");
+              },
               className: "flex flex-col items-center gap-1.5 cursor-pointer active:scale-95 transition-all duration-100"
             },
         /* @__PURE__ */ React.createElement("div", { className: "w-full aspect-square rounded-2xl bg-[#222226] border border-zinc-800/80 hover:bg-[#2A2A2E] hover:border-zinc-700/80 active:bg-[#323238] flex items-center justify-center transition-all shadow-sm" }, /* @__PURE__ */ React.createElement(

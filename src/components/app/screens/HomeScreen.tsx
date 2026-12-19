@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   FileText,
   FlaskConical,
@@ -53,6 +54,7 @@ const TASK_TILES = [
 ];
 
 export function HomeScreen() {
+  const router = useRouter();
   const {
     selectedDate,
     setSelectedDate,
@@ -276,7 +278,13 @@ export function HomeScreen() {
               <button
                 key={tile.id}
                 type="button"
-                onClick={() => navigate(tile.screen)}
+                onClick={() => {
+                  if (tile.id === 'map') {
+                    router.push('/map');
+                  } else {
+                    navigate(tile.screen);
+                  }
+                }}
                 className="group relative flex flex-col items-start justify-between rounded-xl border border-[#3A3A3C] bg-[#2C2C2E] p-3 text-left transition-all hover:border-[#FF6633]/60 hover:bg-[#343438] active:scale-[0.98]"
               >
                 <div className="flex w-full items-center justify-between">

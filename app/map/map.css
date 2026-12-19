@@ -1,0 +1,18 @@
+/* Compact, clean ArcGIS MapView styling inside UV Field Map */
+.esri-view {
+  outline: none !important;
+  background-color: #0e1117 !important;
+}
+
+.esri-view .esri-view-surface--touch-none:focus::after,
+.esri-view-surface:focus::after {
+  outline: none !important;
+}
+
+.esri-attribution {
+  background: rgba(18, 18, 20, 0.55) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+  font-size: 9px !important;
+  max-width: 55% !important;
+  border-top-right-radius: 8px;
+}

@@ -144,6 +144,7 @@ export function ArcGisFieldMap({
   const authReady = authState.status !== 'initializing';
   const authStateRef = useRef(authState);
   authStateRef.current = authState;
+  const lastBasemapKeyRef = useRef<string | null>(null);
 
   onSelectAssetRef.current = onSelectAsset;
   onSelectPhotoRef.current = onSelectPhoto;
@@ -348,6 +349,7 @@ export function ArcGisFieldMap({
         sdkRef.current = sdk;
 
         const map = new ArcGisMap();
+        lastBasemapKeyRef.current = `${basemap}::${authStateRef.current.authenticated}::${authStateRef.current.token ?? ''}`;
         applyBasemapWithFallback(
           map,
           sdk,
@@ -366,11 +368,22 @@ export function ArcGisFieldMap({
         photoLayerRef.current = photoLayer;
         gpsLayerRef.current = gpsLayer;
 
+        const initialExtent = site
+          ? new Extent({
+              xmin: site.bounds.xmin,
+              ymin: site.bounds.ymin,
+              xmax: site.bounds.xmax,
+              ymax: site.bounds.ymax,
+              spatialReference: { wkid: 4326 },
+            }).expand(1.18)
+          : undefined;
+
         const view = new MapView({
           container: containerRef.current,
           map,
-          center: site ? site.center : [-81.521, 29.603],
-          zoom: 15,
+          ...(initialExtent
+            ? { extent: initialExtent }
+            : { center: [-81.521, 29.603], zoom: 15 }),
           ui: {
             components: [],
           },
@@ -463,13 +476,17 @@ export function ArcGisFieldMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady]);
 
-  // Update basemap when basemap toggle or auth status changes
+  // Update basemap only when basemap toggle or auth token actually changes
   useEffect(() => {
     if (!mapReady || !mapRef.current || !sdkRef.current) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       onImageryStatusChange(true);
       return;
     }
+    const nextKey = `${basemap}::${authState.authenticated}::${authState.token ?? ''}`;
+    if (lastBasemapKeyRef.current === nextKey) return;
+    lastBasemapKeyRef.current = nextKey;
+
     let cancelled = false;
     applyBasemapWithFallback(
       mapRef.current,

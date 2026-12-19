@@ -167,25 +167,10 @@ export function ArcGisFieldMap({
     photoIndexRef.current = map;
   }, [photos]);
 
-  // Helper to construct basemap using authenticated ArcGIS Basemap Styles v2 when OAuth is active,
-  // or public Esri World Imagery TileLayers when unauthenticated (never crashing or forcing login dialogs).
-  const buildBasemap = (sdk: any, basemapId: BasemapId, auth: ClientArcGisAuthState) => {
+  // Build Esri World Imagery / Reference / Dark Gray TileLayer basemap (works reliably
+  // with or without ArcGIS Basemap Styles v2 privileges).
+  const buildTileBasemap = (sdk: any, basemapId: BasemapId) => {
     const { Basemap, TileLayer } = sdk;
-
-    if (auth.authenticated && auth.token) {
-      const styleId =
-        basemapId === 'satellite'
-          ? 'arcgis/imagery'
-          : basemapId === 'hybrid'
-          ? 'arcgis/imagery/standard'
-          : 'arcgis/streets-night';
-      return new Basemap({
-        style: {
-          id: styleId,
-          apiKey: auth.token,
-        },
-      });
-    }
 
     if (basemapId === 'dark') {
       return new Basemap({
@@ -222,6 +207,65 @@ export function ArcGisFieldMap({
     });
   };
 
+  // Prefer authenticated ArcGIS Basemap Styles v2 when OAuth is active; if the OAuth app
+  // lacks Basemap Styles v2 scope (401/403), automatically fall back to World_Imagery TileLayer.
+  const applyBasemapWithFallback = (
+    map: any,
+    sdk: any,
+    basemapId: BasemapId,
+    auth: ClientArcGisAuthState,
+    isCancelled: () => boolean
+  ) => {
+    const { Basemap } = sdk;
+
+    if (auth.authenticated && auth.token) {
+      const styleId =
+        basemapId === 'satellite'
+          ? 'arcgis/imagery'
+          : basemapId === 'hybrid'
+          ? 'arcgis/imagery/standard'
+          : 'arcgis/streets-night';
+      const styledBasemap = new Basemap({
+        style: {
+          id: styleId,
+          apiKey: auth.token,
+        },
+      });
+      map.basemap = styledBasemap;
+
+      styledBasemap
+        .load()
+        .then(() => {
+          if (!isCancelled()) onImageryStatusChange(false);
+        })
+        .catch(() => {
+          if (isCancelled()) return;
+          const fallback = buildTileBasemap(sdk, basemapId);
+          map.basemap = fallback;
+          fallback
+            .load()
+            .then(() => {
+              if (!isCancelled()) onImageryStatusChange(false);
+            })
+            .catch(() => {
+              if (!isCancelled()) onImageryStatusChange(true);
+            });
+        });
+      return;
+    }
+
+    const tileBasemap = buildTileBasemap(sdk, basemapId);
+    map.basemap = tileBasemap;
+    tileBasemap
+      .load()
+      .then(() => {
+        if (!isCancelled()) onImageryStatusChange(false);
+      })
+      .catch(() => {
+        if (!isCancelled()) onImageryStatusChange(true);
+      });
+  };
+
   // Initialize ArcGIS Map & MapView once auth status settles from 'initializing'
   useEffect(() => {
     if (!authReady) return;
@@ -236,6 +280,7 @@ export function ArcGisFieldMap({
           { default: MapView },
           { default: Basemap },
           { default: TileLayer },
+          { default: _VectorTileLayer },
           { default: FeatureLayer },
           { default: GraphicsLayer },
           { default: KMLLayer },
@@ -257,6 +302,7 @@ export function ArcGisFieldMap({
           import('@arcgis/core/views/MapView'),
           import('@arcgis/core/Basemap'),
           import('@arcgis/core/layers/TileLayer'),
+          import('@arcgis/core/layers/VectorTileLayer'),
           import('@arcgis/core/layers/FeatureLayer'),
           import('@arcgis/core/layers/GraphicsLayer'),
           import('@arcgis/core/layers/KMLLayer'),
@@ -301,10 +347,14 @@ export function ArcGisFieldMap({
         };
         sdkRef.current = sdk;
 
-        const initialBasemap = buildBasemap(sdk, basemap, authStateRef.current);
-        const map = new ArcGisMap({
-          basemap: initialBasemap,
-        });
+        const map = new ArcGisMap();
+        applyBasemapWithFallback(
+          map,
+          sdk,
+          basemap,
+          authStateRef.current,
+          () => cancelled
+        );
 
         const highlightLayer = new GraphicsLayer({ id: 'uv-selection-highlight' });
         const photoLayer = new GraphicsLayer({ id: 'uv-photo-markers' });
@@ -334,16 +384,6 @@ export function ArcGisFieldMap({
         });
 
         viewRef.current = view;
-
-        // Monitor basemap load errors to honestly signal unavailable online imagery
-        initialBasemap
-          .load()
-          .then(() => {
-            if (!cancelled) onImageryStatusChange(false);
-          })
-          .catch(() => {
-            if (!cancelled) onImageryStatusChange(true);
-          });
 
         view.on('click', async (event: any) => {
           try {
@@ -430,12 +470,18 @@ export function ArcGisFieldMap({
       onImageryStatusChange(true);
       return;
     }
-    const nextBasemap = buildBasemap(sdkRef.current, basemap, authState);
-    mapRef.current.basemap = nextBasemap;
-    nextBasemap
-      .load()
-      .then(() => onImageryStatusChange(false))
-      .catch(() => onImageryStatusChange(true));
+    let cancelled = false;
+    applyBasemapWithFallback(
+      mapRef.current,
+      sdkRef.current,
+      basemap,
+      authState,
+      () => cancelled
+    );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady, basemap, authState.authenticated, authState.token, onImageryStatusChange]);
 
   // Manage Native ArcGIS KMLLayer for publicly accessible hosted KMZ/KML URLs

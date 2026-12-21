@@ -55,6 +55,7 @@ import {
   savePhoto,
   saveStoredSite,
 } from '@/lib/map/indexedDb';
+import { buildDemoSampleProgress } from '@/lib/map/sampleDemoData';
 import type {
   AssetProgressRecord,
   BasemapId,
@@ -419,8 +420,13 @@ export function FieldMapPwa() {
   }, []);
 
   // Merge sample demo progress & user field entries (user field entries ALWAYS override sample records)
-  // Progress comes only from real field logs saved in IndexedDB (no simulated data)
-  const effectiveProgressByAsset = storedProgress;
+  // Default demo progress for built-in Tupelo sample; user field logs always override
+  const effectiveProgressByAsset = useMemo(() => {
+    if (!site) return {};
+    const sample =
+      site.sourceType === 'sample' ? buildDemoSampleProgress(site) : {};
+    return { ...sample, ...storedProgress };
+  }, [site, storedProgress]);
   const effectivePhotos = storedPhotos;
 
   // Persist user progress updates immediately to IndexedDB as source: 'field_entry'
@@ -501,41 +507,71 @@ export function FieldMapPwa() {
     };
   }, [site, activityMode, effectiveProgressByAsset]);
 
-  // Search across named KMZ assets + geotagged photos
+  // Search across all KMZ assets: prioritize explicitly named features, natural-numeric sort
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q || !site) return [];
 
-    const matches: Array<{
+    const ranked: Array<{
+      tier: number;
       id: string;
-      kind: 'asset' | 'photo';
+      kind: 'asset';
       title: string;
       subtitle: string;
-      asset?: MapAsset;
-      photo?: GeotaggedPhoto;
+      asset: MapAsset;
     }> = [];
 
     for (const asset of site.assets) {
-      const haystack = `${asset.name} ${asset.mapLabel} ${asset.layerGroupLabel} ${asset.folderPath.join(' ')}`.toLowerCase();
-      if (haystack.includes(q)) {
-        const areaStr =
-          asset.kmlStatedAcres !== undefined
-            ? ` · ${asset.kmlStatedAcres} ac`
-            : asset.measuredAcres !== undefined
-            ? ` · ${asset.measuredAcres.toFixed(1)} ac`
-            : '';
-        matches.push({
-          id: asset.id,
-          kind: 'asset',
-          title: asset.name,
-          subtitle: `${asset.layerGroupLabel}${areaStr}`,
-          asset,
-        });
+      const nameLower = asset.name.toLowerCase();
+      const labelLower = asset.mapLabel.toLowerCase();
+      const groupLower = asset.layerGroupLabel.toLowerCase();
+      const folderLower = asset.folderPath.join(' ').toLowerCase();
+
+      const matchesName = nameLower.includes(q) || labelLower.includes(q);
+      const matchesContext = groupLower.includes(q) || folderLower.includes(q);
+      if (!matchesName && !matchesContext) continue;
+
+      let tier = 3;
+      if (asset.hasExplicitName) {
+        if (nameLower.startsWith(q) || labelLower.startsWith(q)) {
+          tier = 0;
+        } else if (matchesName) {
+          tier = 1;
+        } else {
+          tier = 2;
+        }
       }
-      if (matches.length >= 16) break;
+
+      const metricStr =
+        asset.kmlStatedAcres !== undefined
+          ? ` · ${asset.kmlStatedAcres} ac`
+          : asset.measuredAcres !== undefined
+          ? ` · ${asset.measuredAcres.toFixed(1)} ac`
+          : asset.measuredLengthMeters !== undefined
+          ? ` · ${Math.round(asset.measuredLengthMeters * 3.28084).toLocaleString()} ft`
+          : '';
+
+      const unlabeledTag = asset.hasExplicitName ? '' : ' · Unlabeled';
+
+      ranked.push({
+        tier,
+        id: asset.id,
+        kind: 'asset',
+        title: asset.name,
+        subtitle: `${asset.layerGroupLabel}${unlabeledTag}${metricStr}`,
+        asset,
+      });
     }
 
-    return matches;
+    ranked.sort((a, b) => {
+      if (a.tier !== b.tier) return a.tier - b.tier;
+      return a.title.localeCompare(b.title, undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      });
+    });
+
+    return ranked.slice(0, 30);
   }, [searchQuery, site]);
 
   // File upload handler (KMZ/KML replacement)

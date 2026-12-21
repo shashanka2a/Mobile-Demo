@@ -55,26 +55,25 @@ By default, `/map` loads the real **Tupelo Solar** KMZ (`public/samples/WICKD_Tu
 
 ### Interactive Field Workflows
 - **Independent Progress Tracking (`Site` / `Mow` / `Spray` / `Wick`)**:
-  - Switching between `Mow`, `Spray`, and `Wick` dynamically re-colors all Panel Blocks on the map (`Pending`, `Active`, `Done`, `Rework`) with live site completion percentage and acreage telemetry.
-  - Tapping any block opens a contextual bottom sheet to update each activity's status, completion `%`, and field notes independently, persisted to IndexedDB.
-- **Search & Map Highlighting**: Instant search across all KMZ assets and geotagged photos; selecting a result smoothly zooms to the feature, highlights it on the map, and opens its detail sheet.
-- **Layer Visibility Controls**: Dynamic layer toggles with feature counts, plus toggles for `KMZ Labels`, `Photos`, and `Simulated Demo Progress & Photos`.
-- **Live Device GPS**: Uses `navigator.geolocation.watchPosition` to render a live blue GPS dot, geodesic accuracy circle, accuracy indicator (`±Xm`), distance-from-site indicator, and recenter/full-site overview controls.
-- **Geotagged Field Photos**: Capture photos from the mobile camera or gallery, auto-geotagged to device GPS, selected asset, or map center, rendered as interactive map pins with a preview sheet and fullscreen lightbox.
-- **Clear Sample vs. Field Distinction**: Built-in demo progress and sample photos are explicitly badged (`Sample Data` / `Sample Demo Photo`) and separated from user-recorded `Field Update` / `Field Photo` entries.
+  - Switching between `Mow`, `Spray`, and `Wick` dynamically re-colors all Panel Blocks on the map (`Pending`, `Active`, `Done`, `Rework`) with a live completion progress bar and acreage telemetry.
+  - The built-in Tupelo sample includes default demo progress so the map looks populated immediately; tapping any block opens a contextual bottom sheet to log each activity's status, completion `%`, and field notes independently, persisted locally to IndexedDB (overriding demo values).
+- **Search & Map Highlighting**: Unified top glass search bar with instant search across all KMZ assets; selecting a result smoothly zooms to the feature, highlights it on the map, and opens its detail sheet.
+- **Layer Visibility & Imagery Controls**: Visual basemap switcher (`Satellite`, `Hybrid`, `Dark`), `KMZ Feature Labels` switch, and per-layer visibility toggles with feature counts.
+- **Live Device GPS**: Uses `navigator.geolocation.watchPosition` to render a live blue GPS dot, geodesic accuracy circle, accuracy indicator (`±Xm`), distance-from-site indicator, and a unified vertical action capsule for Layers, Full-Site Overview, and GPS recenter.
 
 ### PWA & Offline Behavior
 - Independently installable on iOS and Android with `/map` as `start_url` (`public/manifest.json`), UtilityVision app icons, standalone display mode, and safe-area insets.
-- **Desktop**: Centered, viewport-scaled mobile device frame without walkthrough clutter.
+- **Desktop**: Centered, viewport-scaled iPhone device frame (with authentic Dynamic Island and status bar) without walkthrough clutter.
 - **Mobile / Standalone**: Full-screen, edge-to-edge native-like experience.
-- **Honest Offline Handling**: Service worker (`public/sw.js`) caches the `/map` app shell and IndexedDB persists imported KMZs, progress, and photos locally. When offline, the app explicitly notifies the user that online satellite imagery is unavailable rather than claiming offline map tiles.
+- **Honest Offline Handling**: Service worker (`public/sw.js`) caches the `/map` app shell and IndexedDB persists imported KMZs and progress logs locally. When offline, the app explicitly notifies the user that online satellite imagery is unavailable rather than claiming offline map tiles.
 
 ---
 
 ## 3. Potential Next Steps for Production
 
 Capabilities ArcGIS supports that are **not** enabled in this local demo yet:
-- **Multi-Crew Live Sync**: Connecting progress updates and geotagged photos to Supabase or ArcGIS Feature Services so field crews and the management dashboard see updates in real time.
+- **Geotagged Field Photos** *(deferred)*: Camera/gallery photo capture pinned to GPS coordinates or specific assets, to be integrated alongside the dedicated photo workflow later.
+- **Multi-Crew Live Sync**: Connecting progress updates to Supabase or ArcGIS Feature Services so field crews and the management dashboard see updates in real time.
 - **Drone Orthomosaic Overlays**: Layering high-res site drone imagery over base satellite tiles.
 - **Geofenced Safety Alerts**: Real-time proximity alerts when crew GPS approaches `Do Not Mow` buffers, wetlands, or logged hazards.
 - **True Offline Basemap Tiles**: Packaging site-specific tile caches (`.tpkx` / `.mmpk`) for crews operating in zero-cell-service areas.

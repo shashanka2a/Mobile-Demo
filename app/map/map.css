@@ -1,7 +1,7 @@
 /* Compact, clean ArcGIS MapView styling inside UV Field Map */
 .esri-view {
   outline: none !important;
-  background-color: #0e1117 !important;
+  background-color: #090b10 !important;
 }
 
 .esri-view .esri-view-surface--touch-none:focus::after,
@@ -10,9 +10,100 @@
 }
 
 .esri-attribution {
-  background: rgba(18, 18, 20, 0.55) !important;
-  color: rgba(255, 255, 255, 0.55) !important;
+  background: rgba(10, 12, 16, 0.42) !important;
+  color: rgba(255, 255, 255, 0.42) !important;
   font-size: 9px !important;
-  max-width: 55% !important;
+  max-width: 50% !important;
   border-top-right-radius: 8px;
+  backdrop-filter: blur(8px);
+  transition: opacity 180ms ease;
+}
+
+.esri-attribution:hover {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+/* Subtle dark glass surfaces */
+.uv-glass {
+  background: rgba(15, 16, 20, 0.76);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    0 8px 28px -6px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.uv-glass-sheet {
+  background: rgba(18, 19, 23, 0.92);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  box-shadow:
+    0 -16px 48px -8px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/* Smooth bottom-sheet entrance */
+@keyframes uvSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.uv-sheet-enter {
+  animation: uvSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes uvFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.uv-fade-in {
+  animation: uvFadeIn 180ms ease-out both;
+}
+
+/* Refined custom range slider */
+.uv-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+.uv-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #ff6633;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.uv-range::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+  box-shadow: 0 2px 12px rgba(255, 102, 51, 0.45);
+}
+
+.uv-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #ff6633;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
 }

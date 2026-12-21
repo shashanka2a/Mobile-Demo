@@ -4,14 +4,12 @@ import React, { useState } from 'react';
 import {
   X,
   Crosshair,
-  Camera,
   Copy,
   Check,
   Scissors,
   Droplets,
   Sprout,
   FolderTree,
-  Ruler,
   MapPin,
 } from 'lucide-react';
 import type {
@@ -58,25 +56,25 @@ const STATUS_OPTIONS: Array<{
     id: 'not_started',
     label: 'Pending',
     defaultPct: 0,
-    activeClass: 'bg-zinc-700 text-white border-zinc-500',
+    activeClass: 'bg-white/[0.14] text-white border-white/25',
   },
   {
     id: 'in_progress',
     label: 'Active',
     defaultPct: 50,
-    activeClass: 'bg-[#FF9F0A]/25 text-[#FF9F0A] border-[#FF9F0A]',
+    activeClass: 'bg-[#FF9F0A]/18 text-[#FFB340] border-[#FF9F0A]/45',
   },
   {
     id: 'completed',
     label: 'Done',
     defaultPct: 100,
-    activeClass: 'bg-[#30D158]/25 text-[#30D158] border-[#30D158]',
+    activeClass: 'bg-[#30D158]/18 text-[#32D74B] border-[#30D158]/45',
   },
   {
     id: 'needs_rework',
     label: 'Rework',
     defaultPct: 75,
-    activeClass: 'bg-[#FF453A]/25 text-[#FF453A] border-[#FF453A]',
+    activeClass: 'bg-[#FF453A]/18 text-[#FF6961] border-[#FF453A]/45',
   },
 ];
 
@@ -96,11 +94,8 @@ const CATEGORY_BADGE_LABELS: Record<string, string> = {
 export function AssetDetailSheet({
   asset,
   progress,
-  linkedPhotos,
   onClose,
   onZoomToAsset,
-  onAddPhotoForAsset,
-  onSelectPhoto,
   onUpdateProgress,
 }: AssetDetailSheetProps) {
   const [activeOp, setActiveOp] = useState<OperationType>('mowing');
@@ -118,7 +113,6 @@ export function AssetDetailSheet({
 
   const [noteDraft, setNoteDraft] = useState(currentOpProgress.note || '');
 
-  // Keep note draft aligned when switching assets or operation tabs
   React.useEffect(() => {
     setNoteDraft(progress?.[activeOp]?.note || '');
   }, [asset.id, activeOp, progress]);
@@ -173,55 +167,51 @@ export function AssetDetailSheet({
     }
   };
 
+  const sliderBackground = `linear-gradient(to right, #FF6633 0%, #FF6633 ${currentOpProgress.percent}%, rgba(255,255,255,0.12) ${currentOpProgress.percent}%, rgba(255,255,255,0.12) 100%)`;
+
   return (
     <div
-      className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex max-h-[62%] flex-col rounded-t-3xl border-t border-[#3A3A3C] bg-[#18181B]/95 shadow-[0_-16px_40px_rgba(0,0,0,0.75)] backdrop-blur-xl"
-      style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
+      className="uv-glass-sheet uv-sheet-enter pointer-events-auto absolute inset-x-0 bottom-0 z-30 flex max-h-[64%] flex-col rounded-t-[28px] border-t border-white/[0.09]"
+      style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}
     >
-      {/* Grab handle */}
-      <div className="flex justify-center pt-2 pb-1">
-        <div className="h-1 w-10 rounded-full bg-white/20" />
+      {/* Subtle grab handle */}
+      <div className="flex justify-center pt-2.5 pb-1">
+        <div className="h-1 w-9 rounded-full bg-white/15" />
       </div>
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 px-4 pb-2.5 pt-1">
+      <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-1">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="rounded-md bg-[#FF6633]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF6633]">
+            <span className="inline-flex items-center rounded-full bg-[#FF6633]/14 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-[#FF8157] ring-1 ring-[#FF6633]/25">
               {CATEGORY_BADGE_LABELS[asset.category] || asset.layerGroupLabel}
             </span>
             {!asset.hasExplicitName && (
-              <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
-                Unlabeled in KMZ
+              <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-zinc-400">
+                Unlabeled
               </span>
             )}
           </div>
-          <h2 className="mt-1 truncate text-base font-bold text-white">{asset.name}</h2>
+          <h2 className="mt-1.5 truncate text-[16px] font-semibold tracking-tight text-white">
+            {asset.name}
+          </h2>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => onZoomToAsset(asset)}
-            title="Zoom to Asset"
-            className="flex h-8 items-center gap-1 rounded-xl bg-[#2C2C2E] px-2.5 text-xs font-semibold text-white hover:bg-[#3A3A3C] active:scale-95"
+            title="Focus on map"
+            className="flex h-8 items-center gap-1.5 rounded-full bg-white/[0.08] px-3 text-[11px] font-medium text-white/90 transition-colors hover:bg-white/[0.14] active:scale-95"
           >
             <Crosshair className="h-3.5 w-3.5 text-[#FF6633]" />
-            <span>Zoom</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onAddPhotoForAsset(asset)}
-            title="Attach Geotagged Photo"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FF6633]/20 text-[#FF6633] hover:bg-[#FF6633]/30 active:scale-95"
-          >
-            <Camera className="h-4 w-4" />
+            <span>Focus</span>
           </button>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close asset details"
-            className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2C2C2E] text-zinc-400 hover:text-white active:scale-95"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-zinc-400 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
           >
             <X className="h-4 w-4" />
           </button>
@@ -229,93 +219,92 @@ export function AssetDetailSheet({
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto px-4 pb-2 space-y-3 no-scrollbar">
-        {/* Compact real KMZ metadata strip */}
-        <div className="grid grid-cols-2 gap-2 text-[11px]">
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-2 no-scrollbar">
+        {/* Clean horizontal metadata strip */}
+        <div className="grid grid-cols-2 gap-1.5">
           {asset.kmlStatedAcres !== undefined && (
-            <div className="rounded-xl border border-[#2C2C2E] bg-[#222226] px-2.5 py-2">
-              <div className="text-[10px] text-zinc-400">KMZ Stated Area</div>
-              <div className="font-mono text-xs font-bold text-white">
-                {asset.kmlStatedAcres} acres
+            <div className="rounded-2xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.06]">
+              <div className="text-[10px] font-medium text-zinc-400">KMZ Area</div>
+              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-white">
+                {asset.kmlStatedAcres}{' '}
+                <span className="text-[10px] font-normal text-zinc-400">ac</span>
               </div>
             </div>
           )}
           {asset.measuredAcres !== undefined && (
-            <div className="rounded-xl border border-[#2C2C2E] bg-[#222226] px-2.5 py-2">
-              <div className="flex items-center gap-1 text-[10px] text-zinc-400">
-                <Ruler className="h-3 w-3" />
-                <span>Measured Area</span>
-              </div>
-              <div className="font-mono text-xs font-bold text-white">
-                {asset.measuredAcres.toFixed(1)} acres
+            <div className="rounded-2xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.06]">
+              <div className="text-[10px] font-medium text-zinc-400">Measured</div>
+              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-white">
+                {asset.measuredAcres.toFixed(1)}{' '}
+                <span className="text-[10px] font-normal text-zinc-400">ac</span>
               </div>
             </div>
           )}
           {asset.measuredLengthMeters !== undefined && (
-            <div className="rounded-xl border border-[#2C2C2E] bg-[#222226] px-2.5 py-2">
-              <div className="flex items-center gap-1 text-[10px] text-zinc-400">
-                <Ruler className="h-3 w-3" />
-                <span>Measured Length</span>
-              </div>
-              <div className="font-mono text-xs font-bold text-white">
-                {Math.round(asset.measuredLengthMeters * 3.28084).toLocaleString()} ft
+            <div className="rounded-2xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.06]">
+              <div className="text-[10px] font-medium text-zinc-400">Length</div>
+              <div className="mt-0.5 font-mono text-[13px] font-semibold tabular-nums text-white">
+                {Math.round(asset.measuredLengthMeters * 3.28084).toLocaleString()}{' '}
+                <span className="text-[10px] font-normal text-zinc-400">ft</span>
               </div>
             </div>
           )}
           <button
             type="button"
             onClick={handleCopyCoords}
-            className="flex flex-col items-start rounded-xl border border-[#2C2C2E] bg-[#222226] px-2.5 py-2 text-left hover:border-[#3A3A3C]"
+            className="flex flex-col items-start rounded-2xl bg-white/[0.04] px-3 py-2 text-left ring-1 ring-white/[0.06] transition-colors hover:bg-white/[0.07]"
           >
-            <div className="flex w-full items-center justify-between text-[10px] text-zinc-400">
+            <div className="flex w-full items-center justify-between text-[10px] font-medium text-zinc-400">
               <span className="flex items-center gap-1">
-                <MapPin className="h-3 w-3" /> Coordinates
+                <MapPin className="h-2.5 w-2.5" /> Coordinates
               </span>
               {copiedCoords ? (
                 <Check className="h-3 w-3 text-[#30D158]" />
               ) : (
-                <Copy className="h-3 w-3" />
+                <Copy className="h-2.5 w-2.5 opacity-60" />
               )}
             </div>
-            <div className="font-mono text-[11px] font-semibold text-zinc-200">
-              {coordText}
+            <div className="mt-0.5 font-mono text-[11px] font-medium tabular-nums text-zinc-200">
+              {copiedCoords ? 'Copied' : coordText}
             </div>
           </button>
         </div>
 
         {/* Folder Path */}
         {asset.folderPath.length > 0 && (
-          <div className="flex items-center gap-1.5 rounded-xl bg-[#222226]/70 px-2.5 py-1.5 text-[10px] text-zinc-400">
-            <FolderTree className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-            <span className="truncate">{asset.folderPath.slice(1).join(' / ') || asset.folderPath[0]}</span>
+          <div className="flex items-center gap-2 px-1 text-[11px] text-zinc-400">
+            <FolderTree className="h-3 w-3 shrink-0 text-zinc-500" />
+            <span className="truncate">
+              {asset.folderPath.slice(1).join(' / ') || asset.folderPath[0]}
+            </span>
           </div>
         )}
 
         {/* Independent Progress Tracking: Mowing, Spraying, Wicking */}
         {supportsProgress && (
-          <div className="rounded-2xl border border-[#2E2E32] bg-[#202024] p-3 space-y-2.5">
+          <div className="space-y-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/[0.07]">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
+              <span className="text-[11px] font-semibold tracking-tight text-zinc-200">
                 Work Progress
               </span>
               {progress?.[activeOp]?.updatedAt ? (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                     currentOpProgress.source === 'demo_sample'
-                      ? 'bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30'
-                      : 'bg-[#30D158]/15 text-[#30D158] ring-1 ring-[#30D158]/30'
+                      ? 'bg-sky-400/12 text-sky-300 ring-1 ring-sky-400/25'
+                      : 'bg-[#30D158]/12 text-[#32D74B] ring-1 ring-[#30D158]/25'
                   }`}
                 >
                   {currentOpProgress.source === 'demo_sample'
-                    ? 'Sample Data'
-                    : 'Field Update'}
+                    ? 'Demo Sample'
+                    : 'Saved Locally'}
                 </span>
               ) : (
                 <span className="text-[10px] text-zinc-500">Not logged</span>
               )}
             </div>
 
-            {/* 3 independent activity tabs */}
+            {/* 3 independent activity cards with subtle progress bars */}
             <div className="grid grid-cols-3 gap-1.5">
               {OPERATIONS.map((op) => {
                 const Icon = op.icon;
@@ -323,33 +312,42 @@ export function AssetDetailSheet({
                 const pct = opRec?.percent ?? 0;
                 const status = opRec?.status ?? 'not_started';
                 const isSelected = activeOp === op.id;
-                const dotColor =
+                const barColor =
                   status === 'completed'
                     ? 'bg-[#30D158]'
                     : status === 'in_progress'
                     ? 'bg-[#FF9F0A]'
                     : status === 'needs_rework'
                     ? 'bg-[#FF453A]'
-                    : 'bg-zinc-600';
+                    : 'bg-white/20';
 
                 return (
                   <button
                     key={op.id}
                     type="button"
                     onClick={() => setActiveOp(op.id)}
-                    className={`flex flex-col items-start gap-1 rounded-xl border px-2.5 py-2 text-left transition-all ${
+                    className={`flex flex-col gap-1.5 rounded-xl px-2.5 py-2 text-left transition-all ${
                       isSelected
-                        ? 'border-[#FF6633] bg-[#FF6633]/15 text-white'
-                        : 'border-[#323236] bg-[#18181B] text-zinc-400 hover:text-white'
+                        ? 'bg-white/[0.11] text-white ring-1 ring-[#FF6633]/70'
+                        : 'bg-black/25 text-zinc-400 ring-1 ring-white/[0.05] hover:bg-white/[0.06] hover:text-zinc-200'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between">
-                      <Icon className="h-3.5 w-3.5" />
-                      <span className={`h-2 w-2 rounded-full ${dotColor}`} />
+                      <Icon
+                        className={`h-3.5 w-3.5 ${
+                          isSelected ? 'text-[#FF6633]' : 'text-zinc-400'
+                        }`}
+                      />
+                      <span className="font-mono text-[10px] font-medium tabular-nums">
+                        {pct}%
+                      </span>
                     </div>
-                    <div className="flex w-full items-baseline justify-between">
-                      <span className="text-[11px] font-bold">{op.label}</span>
-                      <span className="font-mono text-[10px] opacity-80">{pct}%</span>
+                    <span className="text-[11px] font-medium">{op.label}</span>
+                    <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/[0.08]">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                        style={{ width: `${pct}%` }}
+                      />
                     </div>
                   </button>
                 );
@@ -365,10 +363,10 @@ export function AssetDetailSheet({
                     key={opt.id}
                     type="button"
                     onClick={() => handleStatusClick(opt.id, opt.defaultPct)}
-                    className={`rounded-lg border py-1.5 text-[11px] font-semibold transition-all active:scale-95 ${
+                    className={`rounded-xl border py-1.5 text-[11px] font-medium transition-all active:scale-95 ${
                       active
                         ? opt.activeClass
-                        : 'border-[#323236] bg-[#18181B] text-zinc-400 hover:text-white'
+                        : 'border-white/[0.06] bg-black/25 text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'
                     }`}
                   >
                     {opt.label}
@@ -377,8 +375,8 @@ export function AssetDetailSheet({
               })}
             </div>
 
-            {/* Completion percentage slider */}
-            <div className="flex items-center gap-2.5 pt-0.5">
+            {/* Refined completion slider */}
+            <div className="flex items-center gap-3 pt-0.5">
               <input
                 type="range"
                 min={0}
@@ -387,64 +385,28 @@ export function AssetDetailSheet({
                 value={currentOpProgress.percent}
                 onChange={(e) => handlePercentChange(Number(e.target.value))}
                 aria-label={`${activeOp} completion percentage`}
-                className="h-1.5 flex-1 cursor-pointer accent-[#FF6633]"
+                className="uv-range flex-1"
+                style={{ background: sliderBackground }}
               />
-              <span className="w-10 text-right font-mono text-xs font-bold text-white">
+              <span className="w-10 text-right font-mono text-xs font-semibold tabular-nums text-white">
                 {currentOpProgress.percent}%
               </span>
             </div>
 
-            {/* Optional short field note */}
+            {/* Minimal field note */}
             <input
               type="text"
               value={noteDraft}
               onChange={(e) => setNoteDraft(e.target.value)}
               onBlur={handleNoteBlur}
-              placeholder={`Add ${activeOp} note for ${asset.name}...`}
-              className="w-full rounded-xl border border-[#323236] bg-[#141417] px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-[#FF6633] focus:outline-none"
+              placeholder={`Add ${activeOp} note…`}
+              className="w-full rounded-xl border border-white/[0.07] bg-black/30 px-3 py-2 text-xs text-white placeholder:text-zinc-500 transition-colors focus:border-[#FF6633]/60 focus:outline-none"
             />
           </div>
         )}
 
-        {/* Linked Geotagged Photos */}
-        {linkedPhotos.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-zinc-300">
-                Linked Photos ({linkedPhotos.length})
-              </span>
-            </div>
-            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-              {linkedPhotos.map((photo) => (
-                <button
-                  key={photo.id}
-                  type="button"
-                  onClick={() => onSelectPhoto(photo)}
-                  className="group relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-[#3A3A3C] bg-black"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={photo.dataUrl}
-                    alt={photo.caption || 'Field photo'}
-                    className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                  />
-                  <span
-                    className={`absolute bottom-1 left-1 rounded px-1 py-0.5 text-[8px] font-bold uppercase ${
-                      photo.source === 'demo_sample'
-                        ? 'bg-sky-500/90 text-black'
-                        : 'bg-[#FF6633] text-white'
-                    }`}
-                  >
-                    {photo.source === 'demo_sample' ? 'Sample' : 'Field'}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {asset.description && (
-          <div className="rounded-xl border border-[#2C2C2E] bg-[#222226] p-2.5 text-[11px] text-zinc-300">
+          <div className="rounded-2xl bg-white/[0.04] p-3 text-[11px] leading-relaxed text-zinc-300 ring-1 ring-white/[0.06]">
             {asset.description}
           </div>
         )}

@@ -556,24 +556,8 @@ export function FieldMapPwa() {
       if (matches.length >= 16) break;
     }
 
-    for (const photo of effectivePhotos) {
-      if (
-        photo.caption.toLowerCase().includes(q) ||
-        (photo.assetName || '').toLowerCase().includes(q)
-      ) {
-        matches.push({
-          id: photo.id,
-          kind: 'photo',
-          title: photo.caption,
-          subtitle: photo.source === 'demo_sample' ? 'Sample Demo Photo' : 'Field Photo',
-          photo,
-        });
-      }
-      if (matches.length >= 20) break;
-    }
-
     return matches;
-  }, [searchQuery, site, effectivePhotos]);
+  }, [searchQuery, site]);
 
   // File upload handler (KMZ/KML replacement)
   const handleUploadFile = useCallback(
@@ -772,21 +756,18 @@ export function FieldMapPwa() {
         activityMode={activityMode}
         layerVisibility={layerVisibility}
         showLabels={showLabels}
-        showPhotos={showPhotos}
+        showPhotos={false}
         showNativeKml={showNativeKml}
         progressByAsset={effectiveProgressByAsset}
-        photos={effectivePhotos}
+        photos={[]}
         selectedAsset={selectedAsset}
-        selectedPhoto={selectedPhoto}
+        selectedPhoto={null}
         gpsPosition={gpsPosition}
         onSelectAsset={(asset) => {
           setActiveDrawer('none');
           setSelectedAsset(asset);
         }}
-        onSelectPhoto={(photo) => {
-          setActiveDrawer('none');
-          setSelectedPhoto(photo);
-        }}
+        onSelectPhoto={() => {}}
         onImageryStatusChange={setImageryUnavailable}
         onNativeKmlStatusChange={(status, msg) => {
           setNativeKmlStatus(status);
@@ -795,128 +776,126 @@ export function FieldMapPwa() {
         mapHandleRef={mapHandleRef}
       />
 
-      {/* Top Floating Controls: Search + Site Manager + Activity Mode */}
+      {/* Top Floating Controls: Unified Search Bar + Minimal Activity Switcher */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3"
         style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}
       >
-        {/* Row 1: Back to UV App + Search + KMZ Manager */}
-        <div className="pointer-events-auto flex items-center gap-1.5">
-          <Link
-            href="/"
-            aria-label="Back to UtilityVision Demo"
-            title="Back to UtilityVision App"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-[#161618]/90 text-white shadow-lg backdrop-blur-md hover:bg-[#242428] active:scale-95"
-          >
-            <ArrowLeft className="h-4 w-4 text-[#FF6633]" />
-          </Link>
+        {/* Row 1: Unified Glass Search & Site Bar */}
+        <div className="pointer-events-auto relative">
+          <div className="uv-glass flex h-11 items-center rounded-2xl border border-white/[0.09] transition-colors focus-within:border-[#FF6633]/55">
+            <Link
+              href="/"
+              aria-label="Back to UtilityVision Demo"
+              title="Back to UtilityVision App"
+              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-l-2xl text-zinc-300 transition-colors hover:text-white active:scale-95"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
 
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onFocus={() => {
-                if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
-                setSearchFocused(true);
-              }}
+            <div className="h-4 w-px shrink-0 bg-white/[0.08]" />
+
+            <div className="relative flex flex-1 items-center">
+              <Search className="pointer-events-none ml-2.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onFocus={() => {
+                  if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+                  setSearchFocused(true);
+                }}
+                onClick={() => {
+                  if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+                  setSearchFocused(true);
+                }}
+                onBlur={() => {
+                  searchBlurTimerRef.current = setTimeout(() => setSearchFocused(false), 180);
+                }}
+                onChange={(e) => {
+                  if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
+                  setSearchQuery(e.target.value);
+                  setSearchFocused(true);
+                }}
+                placeholder="Search blocks, inverters, culverts…"
+                aria-label="Search site infrastructure"
+                className="h-11 w-full bg-transparent pl-2 pr-8 text-[12.5px] font-normal text-white placeholder:text-zinc-400/90 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.1] text-zinc-300 hover:bg-white/[0.18] hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            <div className="h-4 w-px shrink-0 bg-white/[0.08]" />
+
+            <button
+              type="button"
               onClick={() => {
-                if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
-                setSearchFocused(true);
+                setSelectedAsset(null);
+                setSelectedPhoto(null);
+                setActiveDrawer(activeDrawer === 'site' ? 'none' : 'site');
               }}
-              onBlur={() => {
-                searchBlurTimerRef.current = setTimeout(() => setSearchFocused(false), 180);
-              }}
-              onChange={(e) => {
-                if (searchBlurTimerRef.current) clearTimeout(searchBlurTimerRef.current);
-                setSearchQuery(e.target.value);
-                setSearchFocused(true);
-              }}
-              placeholder="Search blocks, inverters, culverts..."
-              aria-label="Search site infrastructure"
-              className="h-10 w-full rounded-2xl border border-white/10 bg-[#161618]/90 pl-9 pr-8 text-xs font-medium text-white shadow-lg backdrop-blur-md placeholder:text-zinc-400 focus:border-[#FF6633] focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-
-            {/* Instant Search Results Dropdown */}
-            {searchFocused && searchQuery.trim().length > 0 && (
-              <div className="absolute left-0 right-0 top-11 z-40 max-h-60 overflow-y-auto rounded-2xl border border-[#3A3A3C] bg-[#18181B]/95 p-1.5 shadow-2xl backdrop-blur-xl no-scrollbar">
-                {searchResults.length === 0 ? (
-                  <div className="px-3 py-3 text-center text-xs text-zinc-400">
-                    No matching features in active KMZ.
-                  </div>
-                ) : (
-                  searchResults.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        setSearchFocused(false);
-                        setSearchQuery('');
-                        setActiveDrawer('none');
-                        if (item.kind === 'asset' && item.asset) {
-                          setSelectedPhoto(null);
-                          setSelectedAsset(item.asset);
-                          mapHandleRef.current?.zoomToAsset(item.asset);
-                        } else if (item.kind === 'photo' && item.photo) {
-                          setSelectedAsset(null);
-                          setSelectedPhoto(item.photo);
-                          mapHandleRef.current?.zoomToCoordinates(
-                            item.photo.lng,
-                            item.photo.lat,
-                            18
-                          );
-                        }
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-[#2C2C2E]"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-white">
-                          {item.title}
-                        </div>
-                        <div className="truncate text-[10px] text-zinc-400">
-                          {item.subtitle}
-                        </div>
-                      </div>
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FF6633]" />
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
+              aria-label="Project KMZ & Map Settings"
+              title="Project KMZ & Settings"
+              className={`flex h-11 w-10 shrink-0 items-center justify-center rounded-r-2xl transition-colors active:scale-95 ${
+                activeDrawer === 'site'
+                  ? 'text-[#FF6633]'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              <FolderOpen className="h-4 w-4" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedAsset(null);
-              setSelectedPhoto(null);
-              setActiveDrawer(activeDrawer === 'site' ? 'none' : 'site');
-            }}
-            aria-label="Project KMZ & Map Settings"
-            title="Project KMZ & Settings"
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border shadow-lg backdrop-blur-md active:scale-95 ${
-              activeDrawer === 'site'
-                ? 'border-[#FF6633] bg-[#FF6633] text-white'
-                : 'border-white/10 bg-[#161618]/90 text-white hover:bg-[#242428]'
-            }`}
-          >
-            <FolderOpen className="h-4 w-4" />
-          </button>
+          {/* Instant Search Results Dropdown */}
+          {searchFocused && searchQuery.trim().length > 0 && (
+            <div className="uv-glass-sheet uv-fade-in absolute left-0 right-0 top-[50px] z-40 max-h-60 overflow-y-auto rounded-2xl border border-white/[0.09] p-1.5 no-scrollbar">
+              {searchResults.length === 0 ? (
+                <div className="px-3 py-3 text-center text-xs text-zinc-400">
+                  No matching features in active KMZ.
+                </div>
+              ) : (
+                searchResults.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setSearchFocused(false);
+                      setSearchQuery('');
+                      setActiveDrawer('none');
+                      if (item.kind === 'asset' && item.asset) {
+                        setSelectedPhoto(null);
+                        setSelectedAsset(item.asset);
+                        mapHandleRef.current?.zoomToAsset(item.asset);
+                      }
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors hover:bg-white/[0.07]"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium text-white">
+                        {item.title}
+                      </div>
+                      <div className="truncate text-[10px] text-zinc-400">
+                        {item.subtitle}
+                      </div>
+                    </div>
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FF6633]/85" />
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Row 2: Compact Activity Progress Segmented Bar (All / Mow / Spray / Wick) */}
-        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-white/10 bg-[#161618]/88 p-1 shadow-lg backdrop-blur-md">
+        {/* Row 2: Subtle Activity Segmented Control */}
+        <div className="uv-glass pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-white/[0.08] p-1">
           {(
             [
               { id: 'all', label: 'Site', icon: LayoutGrid },
@@ -932,53 +911,67 @@ export function FieldMapPwa() {
                 key={mode.id}
                 type="button"
                 onClick={() => setActivityMode(mode.id)}
-                className={`flex flex-1 items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-bold transition-all ${
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-1.5 text-[11px] font-medium tracking-tight transition-all ${
                   active
-                    ? 'bg-[#FF6633] text-white shadow-sm'
-                    : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                    ? 'bg-white/[0.14] text-white shadow-sm ring-1 ring-white/[0.12]'
+                    : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'
                 }`}
               >
-                <Icon className="h-3 w-3" />
+                <Icon
+                  className={`h-3 w-3 transition-colors ${
+                    active ? 'text-[#FF6633]' : 'text-zinc-400'
+                  }`}
+                />
                 <span>{mode.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Compact Progress Telemetry Strip when a specific operation mode is selected */}
+        {/* Minimal Progress Telemetry Strip */}
         {activitySummary && (
-          <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#161618]/85 px-3 py-1.5 text-[10px] backdrop-blur-md">
-            <div className="flex items-center gap-2 font-semibold text-white">
-              <span className="font-mono text-[#30D158]">{activitySummary.overallPct}%</span>
-              <span className="text-zinc-300">
-                {activitySummary.completedAcres}/{activitySummary.totalAcres} ac
-              </span>
-            </div>
-            <div className="flex items-center gap-2.5 text-[10px] text-zinc-400">
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#30D158]" />
-                {activitySummary.doneCount}
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-[#FF9F0A]" />
-                {activitySummary.activeCount}
-              </span>
-              {activitySummary.reworkCount > 0 && (
-                <span className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#FF453A]" />
-                  {activitySummary.reworkCount}
+          <div className="uv-glass uv-fade-in pointer-events-auto overflow-hidden rounded-xl border border-white/[0.08]">
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-[10.5px]">
+              <div className="flex items-center gap-2 font-medium tabular-nums text-white">
+                <span className="font-mono font-semibold text-[#32D74B]">
+                  {activitySummary.overallPct}%
                 </span>
-              )}
+                <span className="text-zinc-300">
+                  {activitySummary.completedAcres}/{activitySummary.totalAcres} ac
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5 font-mono text-[10px] tabular-nums text-zinc-400">
+                <span className="flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#30D158]" />
+                  {activitySummary.doneCount}
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF9F0A]" />
+                  {activitySummary.activeCount}
+                </span>
+                {activitySummary.reworkCount > 0 && (
+                  <span className="flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#FF453A]" />
+                    {activitySummary.reworkCount}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="h-[2px] w-full bg-white/[0.06]">
+              <div
+                className="h-full bg-gradient-to-r from-[#FF6633] to-[#30D158] transition-all duration-300"
+                style={{ width: `${activitySummary.overallPct}%` }}
+              />
             </div>
           </div>
         )}
 
-        {/* Offline / Unavailable Online Imagery Banner (explicit & honest) */}
+        {/* Offline / Unavailable Online Imagery Banner */}
         {(isOffline || imageryUnavailable) && (
-          <div className="pointer-events-auto flex items-center gap-2 rounded-xl border border-[#FF9F0A]/40 bg-[#1C1914]/92 px-3 py-2 text-[11px] text-[#FFD60A] shadow-lg backdrop-blur-md">
+          <div className="uv-glass pointer-events-auto flex items-center gap-2 rounded-xl border border-[#FF9F0A]/30 px-3 py-2 text-[11px] text-[#FFD60A]">
             <WifiOff className="h-3.5 w-3.5 shrink-0" />
             <span className="leading-snug">
-              Online satellite imagery unavailable. Cached KMZ overlays, progress &amp; photos remain active locally.
+              Offline imagery mode — cached KMZ overlays &amp; progress remain active locally.
             </span>
           </div>
         )}
@@ -988,7 +981,7 @@ export function FieldMapPwa() {
           !authBannerDismissed &&
           (authState.status === 'unconfigured' ||
             authState.status === 'invalid_credentials') && (
-            <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-[#FF9F0A]/35 bg-[#18181B]/90 px-3 py-1.5 text-[10px] text-amber-200 shadow backdrop-blur-md">
+            <div className="uv-glass pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-[#FF9F0A]/25 px-3 py-1.5 text-[10px] text-amber-200/90">
               <button
                 type="button"
                 onClick={() => setActiveDrawer('site')}
@@ -997,7 +990,7 @@ export function FieldMapPwa() {
                 <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#FF9F0A]" />
                 <span>
                   {authState.status === 'unconfigured'
-                    ? 'ArcGIS OAuth not set in .env.local — using public imagery fallback'
+                    ? 'ArcGIS OAuth not set — using public imagery fallback'
                     : 'ArcGIS OAuth credentials invalid — tap to check status'}
                 </span>
               </button>
@@ -1014,7 +1007,7 @@ export function FieldMapPwa() {
 
         {/* GPS error toast if permission denied */}
         {gpsErrorMsg && (
-          <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-[#FF453A]/35 bg-[#1D1415]/92 px-3 py-1.5 text-[11px] text-[#FF6961] backdrop-blur-md">
+          <div className="uv-glass pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-[#FF453A]/30 px-3 py-1.5 text-[11px] text-[#FF6961]">
             <span>{gpsErrorMsg}</span>
             <button
               type="button"
@@ -1027,65 +1020,53 @@ export function FieldMapPwa() {
         )}
       </div>
 
-      {/* Right Floating Map Action Rail (Raptor Maps compact controls) */}
-      <div className="pointer-events-auto absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedAsset(null);
-            setSelectedPhoto(null);
-            setActiveDrawer(activeDrawer === 'layers' ? 'none' : 'layers');
-          }}
-          aria-label="Layers and basemap"
-          title="Layers & Basemap"
-          className={`flex h-10 w-10 items-center justify-center rounded-2xl border shadow-lg backdrop-blur-md transition-all active:scale-95 ${
-            activeDrawer === 'layers'
-              ? 'border-[#FF6633] bg-[#FF6633] text-white'
-              : 'border-white/10 bg-[#161618]/90 text-white hover:bg-[#242428]'
-          }`}
+      {/* Right Floating Map Action Capsule (Apple Maps–style unified glass stack) */}
+      {!anyOverlayOpen && (
+        <div
+          className="uv-glass pointer-events-auto absolute right-3 z-20 flex flex-col divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.09]"
+          style={{ bottom: 'calc(max(14px, env(safe-area-inset-bottom)) + 58px)' }}
         >
-          <Layers className="h-4 w-4" />
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedAsset(null);
+              setSelectedPhoto(null);
+              setActiveDrawer('layers');
+            }}
+            aria-label="Layers and basemap"
+            title="Layers & Basemap"
+            className="flex h-10 w-10 items-center justify-center text-white/90 transition-colors hover:bg-white/[0.08] active:bg-white/[0.12]"
+          >
+            <Layers className="h-[17px] w-[17px]" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => mapHandleRef.current?.zoomToSite()}
-          aria-label="Full site overview"
-          title="Full-Site Overview"
-          className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-[#161618]/90 text-white shadow-lg backdrop-blur-md transition-all hover:bg-[#242428] active:scale-95"
-        >
-          <Maximize2 className="h-4 w-4" />
-        </button>
+          <button
+            type="button"
+            onClick={() => mapHandleRef.current?.zoomToSite()}
+            aria-label="Full site overview"
+            title="Full-Site Overview"
+            className="flex h-10 w-10 items-center justify-center text-white/90 transition-colors hover:bg-white/[0.08] active:bg-white/[0.12]"
+          >
+            <Maximize2 className="h-[16px] w-[16px]" />
+          </button>
 
-        <button
-          type="button"
-          onClick={handleGpsAction}
-          aria-label="Live GPS position and recenter"
-          title="Live GPS / Recenter"
-          className={`flex h-10 w-10 items-center justify-center rounded-2xl border shadow-lg backdrop-blur-md transition-all active:scale-95 ${
-            gpsStatus === 'active'
-              ? 'border-[#0A84FF]/60 bg-[#0A84FF]/25 text-[#64D2FF]'
-              : gpsStatus === 'acquiring'
-              ? 'border-[#0A84FF]/50 bg-[#161618]/90 text-[#0A84FF] animate-pulse'
-              : 'border-white/10 bg-[#161618]/90 text-white hover:bg-[#242428]'
-          }`}
-        >
-          <LocateFixed className="h-4 w-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedPhoto(null);
-            setActiveDrawer('capture_photo');
-          }}
-          aria-label="Add geotagged photo"
-          title="Add Geotagged Photo"
-          className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#FF6633]/60 bg-[#FF6633] text-white shadow-lg transition-all hover:bg-[#E05526] active:scale-95"
-        >
-          <Camera className="h-4 w-4" />
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={handleGpsAction}
+            aria-label="Live GPS position and recenter"
+            title="Live GPS / Recenter"
+            className={`flex h-10 w-10 items-center justify-center transition-colors hover:bg-white/[0.08] active:bg-white/[0.12] ${
+              gpsStatus === 'active'
+                ? 'text-[#64D2FF]'
+                : gpsStatus === 'acquiring'
+                ? 'animate-pulse text-[#0A84FF]'
+                : 'text-white/90'
+            }`}
+          >
+            <LocateFixed className="h-[17px] w-[17px]" />
+          </button>
+        </div>
+      )}
 
       {/* Bottom Compact Site / GPS Telemetry Pill (hidden when a bottom sheet is open) */}
       {!anyOverlayOpen && (
@@ -1096,19 +1077,18 @@ export function FieldMapPwa() {
           <button
             type="button"
             onClick={() => setActiveDrawer('site')}
-            className="pointer-events-auto flex max-w-[65%] items-center gap-2 rounded-2xl border border-white/10 bg-[#161618]/90 px-3 py-2 text-left shadow-lg backdrop-blur-md hover:bg-[#222226]"
+            className="uv-glass pointer-events-auto flex max-w-[70%] items-center gap-2.5 rounded-full border border-white/[0.09] px-3.5 py-2 text-left transition-colors hover:bg-white/[0.1] active:scale-[0.99]"
           >
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF6633]" />
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF6633] shadow-[0_0_8px_rgba(255,102,51,0.7)]" />
             <div className="min-w-0">
-              <div className="truncate text-[11px] font-bold text-white">
+              <div className="truncate text-[11.5px] font-semibold tracking-tight text-white">
                 {loadingSite ? 'Loading site…' : site?.siteName || 'No KMZ Loaded'}
               </div>
               {site && (
-                <div className="truncate text-[10px] text-zinc-400">
+                <div className="truncate text-[10px] tabular-nums text-zinc-400">
                   {site.totalStatedAcres > 0
-                    ? `${site.totalStatedAcres} ac`
+                    ? `${site.totalStatedAcres} ac · ${site.assets.length} features`
                     : `${site.assets.length} features`}
-                  {effectivePhotos.length > 0 ? ` · ${effectivePhotos.length} photos` : ''}
                 </div>
               )}
             </div>
@@ -1126,9 +1106,9 @@ export function FieldMapPwa() {
                       18
                     )
               }
-              className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-[#0A84FF]/40 bg-[#161618]/90 px-2.5 py-2 text-[10px] font-mono font-semibold text-[#64D2FF] shadow-lg backdrop-blur-md"
+              className="uv-glass pointer-events-auto flex items-center gap-1.5 rounded-full border border-[#0A84FF]/35 px-3 py-2 font-mono text-[10px] font-medium tabular-nums text-[#64D2FF] transition-colors hover:bg-[#0A84FF]/15"
             >
-              <span className="h-2 w-2 rounded-full bg-[#0A84FF]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0A84FF] shadow-[0_0_6px_rgba(10,132,255,0.8)]" />
               <span>
                 ±{Math.round(gpsPosition.accuracyM)}m
                 {gpsDistanceFromSiteMiles && gpsDistanceFromSiteMiles > 2
@@ -1145,15 +1125,11 @@ export function FieldMapPwa() {
         <AssetDetailSheet
           asset={selectedAsset}
           progress={effectiveProgressByAsset[selectedAsset.id]}
-          linkedPhotos={linkedAssetPhotos}
+          linkedPhotos={[]}
           onClose={() => setSelectedAsset(null)}
           onZoomToAsset={(asset) => mapHandleRef.current?.zoomToAsset(asset)}
-          onAddPhotoForAsset={() => setActiveDrawer('capture_photo')}
-          onSelectPhoto={(photo) => {
-            setSelectedAsset(null);
-            setSelectedPhoto(photo);
-            mapHandleRef.current?.zoomToCoordinates(photo.lng, photo.lat, 18);
-          }}
+          onAddPhotoForAsset={() => {}}
+          onSelectPhoto={() => {}}
           onUpdateProgress={handleUpdateProgress}
         />
       )}

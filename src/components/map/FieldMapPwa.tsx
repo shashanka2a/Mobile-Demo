@@ -55,10 +55,6 @@ import {
   savePhoto,
   saveStoredSite,
 } from '@/lib/map/indexedDb';
-import {
-  buildDemoSamplePhotos,
-  buildDemoSampleProgress,
-} from '@/lib/map/sampleDemoData';
 import type {
   AssetProgressRecord,
   BasemapId,
@@ -122,8 +118,6 @@ export function FieldMapPwa() {
   const [showLabels, setShowLabels] = useState(true);
   const [showPhotos, setShowPhotos] = useState(true);
   const [showNativeKml, setShowNativeKml] = useState(true);
-  const [showSampleData, setShowSampleData] = useState(true);
-
   // Field data persisted in IndexedDB
   const [storedProgress, setStoredProgress] = useState<Record<string, AssetProgressRecord>>({});
   const [storedPhotos, setStoredPhotos] = useState<GeotaggedPhoto[]>([]);
@@ -377,7 +371,6 @@ export function FieldMapPwa() {
       const prefs = await getMapPreferences();
       if (!mounted) return;
       setBasemap(prefs.basemap);
-      setShowSampleData(prefs.showSampleData);
       setLayerVisibility(prefs.layerVisibility || {});
 
       const queryKmz = searchParams.get('kmz')?.trim();
@@ -426,23 +419,9 @@ export function FieldMapPwa() {
   }, []);
 
   // Merge sample demo progress & user field entries (user field entries ALWAYS override sample records)
-  const effectiveProgressByAsset = useMemo(() => {
-    if (!site) return {};
-    const sample =
-      showSampleData && site.sourceType === 'sample'
-        ? buildDemoSampleProgress(site)
-        : {};
-    return { ...sample, ...storedProgress };
-  }, [site, showSampleData, storedProgress]);
-
-  const effectivePhotos = useMemo(() => {
-    if (!site) return [];
-    const sample =
-      showSampleData && site.sourceType === 'sample'
-        ? buildDemoSamplePhotos(site)
-        : [];
-    return [...storedPhotos, ...sample];
-  }, [site, showSampleData, storedPhotos]);
+  // Progress comes only from real field logs saved in IndexedDB (no simulated data)
+  const effectiveProgressByAsset = storedProgress;
+  const effectivePhotos = storedPhotos;
 
   // Persist user progress updates immediately to IndexedDB as source: 'field_entry'
   const handleUpdateProgress = useCallback(
@@ -689,7 +668,6 @@ export function FieldMapPwa() {
   const persistPrefs = useCallback(
     (patch: {
       basemap?: BasemapId;
-      showSampleData?: boolean;
       layerVisibility?: Record<string, boolean>;
     }) => {
       void getMapPreferences()
@@ -715,14 +693,6 @@ export function FieldMapPwa() {
   const handleChangeBasemap = (next: BasemapId) => {
     setBasemap(next);
     persistPrefs({ basemap: next });
-  };
-
-  const handleToggleSampleData = () => {
-    setShowSampleData((prev) => {
-      const next = !prev;
-      persistPrefs({ showSampleData: next });
-      return next;
-    });
   };
 
   const handleInstallPwa = async () => {
@@ -1163,7 +1133,6 @@ export function FieldMapPwa() {
           layerVisibility={layerVisibility}
           showLabels={showLabels}
           showPhotos={showPhotos}
-          showSampleData={showSampleData}
           hasNativeKml={Boolean(nativeKmlUrl)}
           showNativeKml={showNativeKml}
           photoCount={effectivePhotos.length}
@@ -1171,7 +1140,6 @@ export function FieldMapPwa() {
           onToggleLayer={handleToggleLayer}
           onToggleLabels={() => setShowLabels((v) => !v)}
           onTogglePhotos={() => setShowPhotos((v) => !v)}
-          onToggleSampleData={handleToggleSampleData}
           onToggleNativeKml={() => setShowNativeKml((v) => !v)}
           onClose={() => setActiveDrawer('none')}
         />

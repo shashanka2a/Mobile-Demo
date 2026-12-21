@@ -12,7 +12,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react';
 import type { BasemapId, ParsedSiteModel } from '@/lib/map/types';
 import type { ClientArcGisAuthState } from '@/lib/arcgis/clientAuth';
@@ -40,7 +39,6 @@ interface LayersSheetProps {
   layerVisibility: Record<string, boolean>;
   showLabels: boolean;
   showPhotos: boolean;
-  showSampleData: boolean;
   hasNativeKml: boolean;
   showNativeKml: boolean;
   photoCount: number;
@@ -48,7 +46,6 @@ interface LayersSheetProps {
   onToggleLayer: (groupId: string) => void;
   onToggleLabels: () => void;
   onTogglePhotos: () => void;
-  onToggleSampleData: () => void;
   onToggleNativeKml: () => void;
   onClose: () => void;
 }
@@ -80,13 +77,11 @@ export function LayersSheet({
   basemap,
   layerVisibility,
   showLabels,
-  showSampleData,
   hasNativeKml,
   showNativeKml,
   onChangeBasemap,
   onToggleLayer,
   onToggleLabels,
-  onToggleSampleData,
   onToggleNativeKml,
   onClose,
 }: LayersSheetProps) {
@@ -236,25 +231,6 @@ export function LayersSheet({
             </div>
           )}
 
-          {/* Explicit Sample Demo Data Toggle */}
-          {site?.sourceType === 'sample' && (
-            <button
-              type="button"
-              onClick={onToggleSampleData}
-              className="flex w-full items-center justify-between rounded-2xl bg-sky-400/[0.07] px-3.5 py-2.5 text-left ring-1 ring-sky-400/20 transition-colors hover:bg-sky-400/[0.11]"
-            >
-              <div className="pr-3">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-sky-300">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Simulated Demo Progress</span>
-                </div>
-                <p className="mt-0.5 text-[10px] text-zinc-400">
-                  Turn off to view only real KMZ geometry &amp; your field logs.
-                </p>
-              </div>
-              <TogglePill checked={showSampleData} />
-            </button>
-          )}
         </div>
       </div>
     </>
